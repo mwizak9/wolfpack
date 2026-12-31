@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Wolf Pack Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:720px;padding:16px;background:#050A18;color:#FFF3D6;font:16px/1.5 Manrope,sans-serif}
+h1,h2{font-family:Cinzel,serif;color:#D4AF37}
+input,textarea,select{width:100%;padding:11px;margin:3px 0 10px;background:#050A18;color:#FFF3D6;border:1px solid #d4af3766;border-radius:6px;font:inherit}
+button{background:#D4AF37;color:#050A18;border:0;border-radius:30px;padding:9px 16px;font-weight:700;margin:3px;cursor:pointer}
+.card{background:#0B1B3A;border:1px solid #d4af3744;border-radius:6px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+#tabs{display:flex;overflow-x:auto;padding:8px 0}a{color:#D4AF37}
+</style></head><body>
+<h1>Wolf Pack Admin</h1>
+<form id="login"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
+<div id="app" hidden><div id="tabs"></div><div id="view"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "PASTE_HERE";
+const SUPABASE_ANON_KEY = "PASTE_HERE";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),$=id=>document.getElementById(id);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const G='Hip-Hop,Trap,R&B,Electronic,Blues,Afro,Modern Day Kalindula';
+const F={stories:'title! chapter:1,2,3 cover_url@images story_date# author:Torry,Xswae,@plug_pazed_niMK body*!',
+songs:`title! genre:${G.replace(/ /g,'_')} audio_url@audio! cover_url@images`,
+videos:'title! embed_url video_url@videos thumb_url@images',gallery:'image_url@images! caption',
+events:'title! event_date#! venue! ticket_url',
+profile:'name tagline* hero_text bio* genres profile_pic@images'};
+let tab='stats',rows=[],editing=null;
+const must=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data};
+function field(s,row){const req=s.endsWith('!');s=s.replace('!','');
+const [,n,k,opt]=s.match(/^(\w+)([*#@:]?)(.*)$/);let v=row[n]??'';if(Array.isArray(v))v=v.join(', ');
+const label=`<label>${n.replace(/_/g,' ')}</label>`,r=req&&!(k==='@'&&v)?'required':'';
+if(k==='*')return label+`<textarea name="${n}" rows="5" ${r}>${e(v)}</textarea>`;
+if(k===':')return label+`<select name="${n}">${opt.split(',').map(o=>o.replace(/_/g,' ')).map(o=>`<option ${o==v?'selected':''}>${e(o)}</option>`).join('')}</select>`;
+if(k==='@')return label+`${v?` <a href="${e(v)}" target="_blank">current file</a>`:''}<input type="file" name="${n}" data-b="${opt}" accept="${opt==='images'?'image':opt==='audio'?'audio':'video'}/*" ${r}>`;
+return label+`<input name="${n}" type="${k==='#'?'date':'text'}" value="${e(v)}" ${r}>`}
+const form=(row)=>`<form id="edit" class="card">${F[tab].split(' ').map(s=>field(s,row)).join('')}<button>${editing?'Save changes':'Add'}</button></form>`;
+const get=async(t,c='id')=>must(await db.from(t).select('*').order(c,{ascending:false}));
+const del=(t,id)=>`<button data-del="${t}:${id}">Delete</button>`;
+async function show(){editing=null;const v=$('view');v.innerHTML='Loading…';
+if(tab==='stats'){const n=await Promise.all(['songs','videos','stories','subscribers','messages'].map(t=>db.from(t).select('*',{count:'exact',head:true})));
+v.innerHTML=['Songs','Videos','Stories','Fans','Messages'].map((l,i)=>`<div class="card"><h2>${n[i].count??0}</h2>${l}</div>`).join('')}
+else if(tab==='profile'){editing=must(await db.from('artist_profile').select('*').single());v.innerHTML=form(editing)}
+else if(tab==='links'){rows=(await get('social_links','sort')).reverse();v.innerHTML='<form id="linkform">'+rows.map(l=>`<label>${e(l.owner)} ${e(l.platform)}</label><input name="${l.id}" type="url" value="${e(l.url)}" placeholder="Empty = hidden">`).join('')+'<button>Save links</button></form>'}
+else if(tab==='comments'){rows=await get('comments');v.innerHTML=rows.map(c=>`<div class="card"><b>${e(c.name)}</b> on ${c.target_type}<p>${e(c.body)}</p><textarea id="r${c.id}" placeholder="Your public reply">${e(c.reply)}</textarea><button data-reply="${c.id}">Reply</button>${del('comments',c.id)}</div>`).join('')||'No comments yet.'}
+else if(tab==='messages'){rows=await get('messages');v.innerHTML=rows.map(m=>{const c=m.contact.trim(),p=c.replace(/\D/g,'').replace(/^0/,'260');
+const h=c.includes('@')?'mailto:'+encodeURIComponent(c):'https://wa.me/'+p;
+return `<div class="card"><b>${e(m.name)}</b> (${m.kind}) ${m.replied?'✓ replied':''}<br>${e(c)}<p>${e(m.body)}</p><a href="${h}" target="_blank">Reply by ${c.includes('@')?'email':'WhatsApp'}</a><br><button data-done="${m.id}">Mark replied</button>${del('messages',m.id)}</div>`}).join('')||'No messages yet.'}
+else if(tab==='fans'){rows=await get('subscribers');v.innerHTML='<button data-csv="1">Export CSV</button>'+rows.map(s=>`<div class="card">${e(s.name)} ${e(s.contact)} ${del('subscribers',s.id)}</div>`).join('')}
+else{rows=await get(tab);v.innerHTML=form({})+rows.map(x=>`<div class="card">${e(x.title||x.caption||'Picture')}<br><button data-ed="${x.id}">Edit</button>${del(tab,x.id)}</div>`).join('')}}
+async function start(){const {data}=await db.auth.getSession();if(!data.session)return;
+if(!must(await db.rpc('is_admin'))){await db.auth.signOut();return alert('This account is not an admin.')}
+$('login').hidden=true;$('app').hidden=false;
+$('tabs').innerHTML='stats stories songs videos gallery events profile links comments messages fans'.split(' ').map(t=>`<button data-tab="${t}">${t}</button>`).join('')+'<button data-out="1">Log out</button>';show()}
+document.onclick=async ev=>{const d=ev.target.dataset;
+if(d.tab){tab=d.tab;show()}
+if(d.out){await db.auth.signOut();location.reload()}
+if(d.ed){editing=rows.find(x=>x.id==d.ed);$('edit').outerHTML=form(editing);scrollTo(0,0)}
+if(d.del&&confirmTap(ev.target)){const [t,id]=d.del.split(':');must(await db.from(t).delete().eq('id',id));show()}
+if(d.reply){must(await db.from('comments').update({reply:$('r'+d.reply).value.trim()||null}).eq('id',d.reply));alert('Reply posted')}
+if(d.done){must(await db.from('messages').update({replied:true}).eq('id',d.done));show()}
+if(d.csv){const q=s=>'"'+String(s??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['name,contact,joined\n'+rows.map(r=>[r.name,r.contact,r.created_at].map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='wolfpack-fans.csv';a.click()}};
+function confirmTap(b){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Tap again to delete';return false}
+document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector('button');btn.disabled=true;
+try{
+if(f.id==='login'){must(await db.auth.signInWithPassword(Object.fromEntries(new FormData(f))));await start()}
+else if(f.id==='linkform'){for(const [id,url] of new FormData(f))must(await db.from('social_links').update({url:url.trim()}).eq('id',id));alert('Links saved')}
+else{const o={};for(const el of f.elements){if(!el.name)continue;
+if(el.type==='file'){const file=el.files[0];if(!file)continue;btn.textContent='Uploading…';
+const path=Date.now()+'-'+file.name.replace(/[^\w.]+/g,'_');must(await db.storage.from(el.dataset.b).upload(path,file));
+o[el.name]=db.storage.from(el.dataset.b).getPublicUrl(path).data.publicUrl}
+else o[el.name]=el.value.trim()||null}
+if(o.genres)o.genres=o.genres.split(',').map(s=>s.trim()).filter(Boolean);
+if(tab==='stories'&&!o.story_date)delete o.story_date;
+const t=tab==='profile'?'artist_profile':tab;
+must(editing?await db.from(t).update(o).eq('id',editing.id):await db.from(t).insert(o));alert('Saved');show()}
+}finally{btn.disabled=false}});
+start();
+</script></body></html>
