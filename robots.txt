@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mwizak9.github.io/wolfpack/sitemap.xml
