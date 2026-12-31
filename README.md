@@ -1,6 +1,3 @@
-# wolfpack-zambia-kuchalo
-Wolf Pack 🐺 x MaBine_Pazed - Zambia Ku-Chalo official music website. Hip-Hop, Trap, R&amp;B, Afro &amp; Modern Kalindula.
-
 # Wolf Pack 🐺 x MaBine_Pazed
 
 ## Zambia Ku-Chalo 🇿🇲🗺️
@@ -46,3 +43,8 @@ Hip-Hop • Trap • R&B • Electronic • Blues • Afro • Modern Day Kalind
 ```js
 const SUPABASE_URL = "PASTE_HERE";
 const SUPABASE_ANON_KEY = "PASTE_HERE";
+
+# wolfpack-zambia-kuchalo
+Wolf Pack 🐺 x MaBine_Pazed - Zambia Ku-Chalo official music website. Hip-Hop, Trap, R&amp;B, Afro &amp; Modern Kalindula.
+
+# Wolf Pack 🐺 x MaBine_Pazed
